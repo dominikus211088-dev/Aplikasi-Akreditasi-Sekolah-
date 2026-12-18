@@ -1,0 +1,421 @@
+{
+  "entities": {
+    "SchoolWorkspace": {
+      "title": "SchoolWorkspace",
+      "description": "Profil satuan pendidikan, status prasyarat akreditasi, dan ringkasan Rapor Pendidikan untuk satu sekolah dasar.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "namaSekolah": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "npsn": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 8,
+          "pattern": "^[0-9]{8}$"
+        },
+        "statusSekolah": {
+          "type": "string",
+          "enum": ["Negeri", "Swasta"]
+        },
+        "alamat": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 240
+        },
+        "kecamatan": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "kabupatenKota": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "provinsi": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "kepalaSekolah": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "nipKepalaSekolah": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "ketuaTimAkreditasi": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "tahunPelajaran": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 20
+        },
+        "targetAkreditasi": {
+          "type": "string",
+          "enum": ["A", "B", "C"]
+        },
+        "kurikulumBerlaku": {
+          "type": "string",
+          "enum": ["Kurikulum Merdeka", "Kurikulum Nasional (Permendikbudristek 12/2024)"]
+        },
+        "jumlahRombel": {
+          "type": "number"
+        },
+        "jumlahSiswa": {
+          "type": "number"
+        },
+        "jumlahGuru": {
+          "type": "number"
+        },
+        "prasyaratCompletedIds": {
+          "type": "array",
+          "description": "Daftar ID prasyarat wajib yang telah dipenuhi (maksimal 10 item)."
+        },
+        "raporLiterasi": {
+          "type": "number"
+        },
+        "raporNumerasi": {
+          "type": "number"
+        },
+        "raporKarakter": {
+          "type": "number"
+        },
+        "raporIklimKeamanan": {
+          "type": "number"
+        },
+        "raporIklimKebinekaan": {
+          "type": "number"
+        },
+        "raporKualitasPembelajaran": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "namaSekolah",
+        "npsn",
+        "statusSekolah",
+        "alamat",
+        "kecamatan",
+        "kabupatenKota",
+        "provinsi",
+        "kepalaSekolah",
+        "tahunPelajaran",
+        "targetAkreditasi",
+        "kurikulumBerlaku",
+        "jumlahRombel",
+        "jumlahSiswa",
+        "jumlahGuru",
+        "prasyaratCompletedIds",
+        "raporLiterasi",
+        "raporNumerasi",
+        "raporKarakter",
+        "raporIklimKeamanan",
+        "raporIklimKebinekaan",
+        "raporKualitasPembelajaran",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ButirAssessment": {
+      "title": "ButirAssessment",
+      "description": "Evaluasi diri dan deskripsi kinerja asesi untuk salah satu dari 14 butir instrumen BAN-PDM.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "butirNumber": {
+          "type": "number"
+        },
+        "skor": {
+          "type": "number"
+        },
+        "deskripsiKinerja": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "checkedIndikatorIds": {
+          "type": "array",
+          "description": "Daftar ID indikator kinerja yang telah terverifikasi pada butir ini (maksimal 10 item)."
+        },
+        "catatanPersiapan": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Belum Diisi", "Draf", "Siap Sispena"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "butirNumber",
+        "skor",
+        "deskripsiKinerja",
+        "checkedIndikatorIds",
+        "catatanPersiapan",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DokumenBukti": {
+      "title": "DokumenBukti",
+      "description": "Metadata dokumen dan artefak bukti pembuktian akreditasi sekolah dasar.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "judul": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 180
+        },
+        "butirId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "jenisPembuktian": {
+          "type": "string",
+          "enum": ["Telaah Dokumen", "Observasi", "Wawancara", "Rapor Pendidikan"]
+        },
+        "nomorArsip": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "tautan": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "penanggungJawab": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "tanggalDokumen": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Lengkap", "Perlu Revisi", "Belum Ada"]
+        },
+        "catatan": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "judul",
+        "butirId",
+        "jenisPembuktian",
+        "nomorArsip",
+        "tautan",
+        "penanggungJawab",
+        "tanggalDokumen",
+        "status",
+        "catatan",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RencanaTindakLanjut": {
+      "title": "RencanaTindakLanjut",
+      "description": "Item rencana tindak lanjut perbaikan mutu dan persiapan visitasi akreditasi.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "judul": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 180
+        },
+        "butirId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "prioritas": {
+          "type": "string",
+          "enum": ["Tinggi", "Sedang", "Rendah"]
+        },
+        "penanggungJawab": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "tenggat": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Terjadwal", "Berjalan", "Selesai"]
+        },
+        "catatan": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "judul",
+        "butirId",
+        "prioritas",
+        "penanggungJawab",
+        "tenggat",
+        "status",
+        "catatan",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "JadwalVisitasi": {
+      "title": "JadwalVisitasi",
+      "description": "Agenda persiapan dan simulasi visitasi asesor BAN-PDM di satuan pendidikan.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "hari": {
+          "type": "string",
+          "enum": ["Hari 1", "Hari 2"]
+        },
+        "waktu": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40
+        },
+        "kegiatan": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 180
+        },
+        "metode": {
+          "type": "string",
+          "enum": ["Observasi", "Wawancara", "Telaah Dokumen", "Temu Awal & Akhir"]
+        },
+        "narasumber": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "lokasi": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "siap": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "hari",
+        "waktu",
+        "kegiatan",
+        "metode",
+        "narasumber",
+        "lokasi",
+        "siap",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/schools/{schoolId}": {
+      "schema": { "$ref": "#/entities/SchoolWorkspace" },
+      "description": "Dokumen induk profil sekolah dasar, prasyarat, dan capaian Rapor Pendidikan. schoolId wajib sama dengan UID pemilik terverifikasi."
+    },
+    "/schools/{schoolId}/butirAssessments/{butirId}": {
+      "schema": { "$ref": "#/entities/ButirAssessment" },
+      "description": "Evaluasi diri asesi untuk 14 butir instrumen BAN-PDM (Kepmendikbudristek 246/O/2024)."
+    },
+    "/schools/{schoolId}/dokumenBukti/{dokumenId}": {
+      "schema": { "$ref": "#/entities/DokumenBukti" },
+      "description": "Repositori metadata bukti dukung (telaah dokumen, observasi, wawancara, rapor pendidikan)."
+    },
+    "/schools/{schoolId}/rencanaTindakLanjut/{rtlId}": {
+      "schema": { "$ref": "#/entities/RencanaTindakLanjut" },
+      "description": "Daftar rencana tindak lanjut perbaikan mutu akreditasi sekolah."
+    },
+    "/schools/{schoolId}/jadwalVisitasi/{agendaId}": {
+      "schema": { "$ref": "#/entities/JadwalVisitasi" },
+      "description": "Agenda simulasi dan kesiapan visitasi asesor BAN-PDM."
+    }
+  }
+}

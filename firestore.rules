@@ -1,0 +1,320 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Global Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(schoolId) {
+      return isVerifiedUser() && request.auth.uid == schoolId;
+    }
+
+    function parentSchoolExists(schoolId) {
+      return exists(/databases/$(database)/documents/schools/$(schoolId))
+        && get(/databases/$(database)/documents/schools/$(schoolId)).data.ownerId == request.auth.uid;
+    }
+
+    function isBoundedStringArray(arr, maxLen) {
+      return arr is list
+        && arr.size() <= maxLen
+        && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 64));
+    }
+
+    // --- Validation Blueprints ---
+    function isValidSchoolWorkspace(data) {
+      return data.keys().hasAll([
+          'ownerId', 'namaSekolah', 'npsn', 'statusSekolah', 'alamat',
+          'kecamatan', 'kabupatenKota', 'provinsi', 'kepalaSekolah',
+          'tahunPelajaran', 'targetAkreditasi', 'kurikulumBerlaku',
+          'jumlahRombel', 'jumlahSiswa', 'jumlahGuru',
+          'prasyaratCompletedIds', 'raporLiterasi', 'raporNumerasi',
+          'raporKarakter', 'raporIklimKeamanan', 'raporIklimKebinekaan',
+          'raporKualitasPembelajaran', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'namaSekolah', 'npsn', 'statusSekolah', 'alamat',
+          'kecamatan', 'kabupatenKota', 'provinsi', 'kepalaSekolah',
+          'nipKepalaSekolah', 'ketuaTimAkreditasi', 'tahunPelajaran',
+          'targetAkreditasi', 'kurikulumBerlaku', 'jumlahRombel',
+          'jumlahSiswa', 'jumlahGuru', 'prasyaratCompletedIds',
+          'raporLiterasi', 'raporNumerasi', 'raporKarakter',
+          'raporIklimKeamanan', 'raporIklimKebinekaan',
+          'raporKualitasPembelajaran', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.namaSekolah is string && data.namaSekolah.size() >= 2 && data.namaSekolah.size() <= 140
+        && data.npsn is string && data.npsn.size() == 8 && data.npsn.matches('^[0-9]{8}$')
+        && data.statusSekolah in ['Negeri', 'Swasta']
+        && data.alamat is string && data.alamat.size() >= 3 && data.alamat.size() <= 240
+        && data.kecamatan is string && data.kecamatan.size() >= 2 && data.kecamatan.size() <= 100
+        && data.kabupatenKota is string && data.kabupatenKota.size() >= 2 && data.kabupatenKota.size() <= 100
+        && data.provinsi is string && data.provinsi.size() >= 2 && data.provinsi.size() <= 100
+        && data.kepalaSekolah is string && data.kepalaSekolah.size() >= 2 && data.kepalaSekolah.size() <= 120
+        && (!data.keys().hasAny(['nipKepalaSekolah']) || (data.nipKepalaSekolah is string && data.nipKepalaSekolah.size() <= 30))
+        && (!data.keys().hasAny(['ketuaTimAkreditasi']) || (data.ketuaTimAkreditasi is string && data.ketuaTimAkreditasi.size() <= 120))
+        && data.tahunPelajaran is string && data.tahunPelajaran.size() >= 4 && data.tahunPelajaran.size() <= 20
+        && data.targetAkreditasi in ['A', 'B', 'C']
+        && data.kurikulumBerlaku in ['Kurikulum Merdeka', 'Kurikulum Nasional (Permendikbudristek 12/2024)']
+        && data.jumlahRombel is number && data.jumlahRombel >= 0 && data.jumlahRombel <= 200
+        && data.jumlahSiswa is number && data.jumlahSiswa >= 0 && data.jumlahSiswa <= 5000
+        && data.jumlahGuru is number && data.jumlahGuru >= 0 && data.jumlahGuru <= 500
+        && isBoundedStringArray(data.prasyaratCompletedIds, 10)
+        && data.raporLiterasi is number && data.raporLiterasi >= 0 && data.raporLiterasi <= 100
+        && data.raporNumerasi is number && data.raporNumerasi >= 0 && data.raporNumerasi <= 100
+        && data.raporKarakter is number && data.raporKarakter >= 0 && data.raporKarakter <= 100
+        && data.raporIklimKeamanan is number && data.raporIklimKeamanan >= 0 && data.raporIklimKeamanan <= 100
+        && data.raporIklimKebinekaan is number && data.raporIklimKebinekaan >= 0 && data.raporIklimKebinekaan <= 100
+        && data.raporKualitasPembelajaran is number && data.raporKualitasPembelajaran >= 0 && data.raporKualitasPembelajaran <= 100
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidButirAssessment(data) {
+      return data.keys().hasAll([
+          'ownerId', 'butirNumber', 'skor', 'deskripsiKinerja',
+          'checkedIndikatorIds', 'catatanPersiapan', 'status',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'butirNumber', 'skor', 'deskripsiKinerja',
+          'checkedIndikatorIds', 'catatanPersiapan', 'status',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.butirNumber is number && data.butirNumber >= 1 && data.butirNumber <= 14
+        && data.skor is number && data.skor >= 1 && data.skor <= 4
+        && data.deskripsiKinerja is string && data.deskripsiKinerja.size() <= 4000
+        && isBoundedStringArray(data.checkedIndikatorIds, 10)
+        && data.catatanPersiapan is string && data.catatanPersiapan.size() <= 1000
+        && data.status in ['Belum Diisi', 'Draf', 'Siap Sispena']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDokumenBukti(data) {
+      return data.keys().hasAll([
+          'ownerId', 'judul', 'butirId', 'jenisPembuktian', 'nomorArsip',
+          'tautan', 'penanggungJawab', 'tanggalDokumen', 'status', 'catatan',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'judul', 'butirId', 'jenisPembuktian', 'nomorArsip',
+          'tautan', 'penanggungJawab', 'tanggalDokumen', 'status', 'catatan',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.judul is string && data.judul.size() >= 2 && data.judul.size() <= 180
+        && data.butirId is string && data.butirId.size() >= 1 && data.butirId.size() <= 64 && data.butirId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.jenisPembuktian in ['Telaah Dokumen', 'Observasi', 'Wawancara', 'Rapor Pendidikan']
+        && data.nomorArsip is string && data.nomorArsip.size() <= 80
+        && data.tautan is string && data.tautan.size() <= 500
+        && data.penanggungJawab is string && data.penanggungJawab.size() >= 2 && data.penanggungJawab.size() <= 100
+        && data.tanggalDokumen is string && data.tanggalDokumen.size() <= 20
+        && data.status in ['Lengkap', 'Perlu Revisi', 'Belum Ada']
+        && data.catatan is string && data.catatan.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRencanaTindakLanjut(data) {
+      return data.keys().hasAll([
+          'ownerId', 'judul', 'butirId', 'prioritas', 'penanggungJawab',
+          'tenggat', 'status', 'catatan', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'judul', 'butirId', 'prioritas', 'penanggungJawab',
+          'tenggat', 'status', 'catatan', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.judul is string && data.judul.size() >= 2 && data.judul.size() <= 180
+        && data.butirId is string && data.butirId.size() >= 1 && data.butirId.size() <= 64 && data.butirId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.prioritas in ['Tinggi', 'Sedang', 'Rendah']
+        && data.penanggungJawab is string && data.penanggungJawab.size() >= 2 && data.penanggungJawab.size() <= 100
+        && data.tenggat is string && data.tenggat.size() <= 20
+        && data.status in ['Terjadwal', 'Berjalan', 'Selesai']
+        && data.catatan is string && data.catatan.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidJadwalVisitasi(data) {
+      return data.keys().hasAll([
+          'ownerId', 'hari', 'waktu', 'kegiatan', 'metode',
+          'narasumber', 'lokasi', 'siap', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'hari', 'waktu', 'kegiatan', 'metode',
+          'narasumber', 'lokasi', 'siap', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId.size() <= 128 && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.hari in ['Hari 1', 'Hari 2']
+        && data.waktu is string && data.waktu.size() >= 3 && data.waktu.size() <= 40
+        && data.kegiatan is string && data.kegiatan.size() >= 2 && data.kegiatan.size() <= 180
+        && data.metode in ['Observasi', 'Wawancara', 'Telaah Dokumen', 'Temu Awal & Akhir']
+        && data.narasumber is string && data.narasumber.size() <= 140
+        && data.lokasi is string && data.lokasi.size() <= 100
+        && data.siap is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+    match /schools/{schoolId} {
+      allow get: if isValidId(schoolId) && isOwner(schoolId) && resource.data.ownerId == request.auth.uid;
+      allow list: if isVerifiedUser() && resource.data.ownerId == request.auth.uid;
+      allow create: if isValidId(schoolId)
+        && isOwner(schoolId)
+        && isValidSchoolWorkspace(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(schoolId)
+        && isOwner(schoolId)
+        && isValidSchoolWorkspace(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'namaSekolah', 'npsn', 'statusSekolah', 'alamat', 'kecamatan',
+            'kabupatenKota', 'provinsi', 'kepalaSekolah', 'nipKepalaSekolah',
+            'ketuaTimAkreditasi', 'tahunPelajaran', 'targetAkreditasi',
+            'kurikulumBerlaku', 'jumlahRombel', 'jumlahSiswa', 'jumlahGuru',
+            'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'prasyaratCompletedIds', 'updatedAt'
+          ]) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'raporLiterasi', 'raporNumerasi', 'raporKarakter',
+            'raporIklimKeamanan', 'raporIklimKebinekaan',
+            'raporKualitasPembelajaran', 'updatedAt'
+          ])
+        );
+      allow delete: if isValidId(schoolId) && isOwner(schoolId) && existing().ownerId == request.auth.uid;
+
+      match /butirAssessments/{butirId} {
+        allow get: if isValidId(schoolId) && isValidId(butirId) && isOwner(schoolId) && existing().ownerId == request.auth.uid;
+        allow list: if isValidId(schoolId) && isOwner(schoolId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(schoolId) && isValidId(butirId)
+          && isOwner(schoolId)
+          && isValidButirAssessment(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentSchoolExists(schoolId);
+        allow update: if isValidId(schoolId) && isValidId(butirId)
+          && isOwner(schoolId)
+          && isValidButirAssessment(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().butirNumber == existing().butirNumber
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'skor', 'deskripsiKinerja', 'checkedIndikatorIds',
+            'catatanPersiapan', 'status', 'updatedAt'
+          ])
+          && parentSchoolExists(schoolId);
+        allow delete: if isValidId(schoolId) && isValidId(butirId) && isOwner(schoolId) && existing().ownerId == request.auth.uid;
+      }
+
+      match /dokumenBukti/{dokumenId} {
+        allow get: if isValidId(schoolId) && isValidId(dokumenId) && isOwner(schoolId) && existing().ownerId == request.auth.uid;
+        allow list: if isValidId(schoolId) && isOwner(schoolId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(schoolId) && isValidId(dokumenId)
+          && isOwner(schoolId)
+          && isValidDokumenBukti(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentSchoolExists(schoolId);
+        allow update: if isValidId(schoolId) && isValidId(dokumenId)
+          && isOwner(schoolId)
+          && isValidDokumenBukti(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'judul', 'butirId', 'jenisPembuktian', 'nomorArsip',
+            'tautan', 'penanggungJawab', 'tanggalDokumen', 'status',
+            'catatan', 'updatedAt'
+          ])
+          && parentSchoolExists(schoolId);
+        allow delete: if isValidId(schoolId) && isValidId(dokumenId) && isOwner(schoolId) && existing().ownerId == request.auth.uid;
+      }
+
+      match /rencanaTindakLanjut/{rtlId} {
+        allow get: if isValidId(schoolId) && isValidId(rtlId) && isOwner(schoolId) && existing().ownerId == request.auth.uid;
+        allow list: if isValidId(schoolId) && isOwner(schoolId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(schoolId) && isValidId(rtlId)
+          && isOwner(schoolId)
+          && isValidRencanaTindakLanjut(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentSchoolExists(schoolId);
+        allow update: if isValidId(schoolId) && isValidId(rtlId)
+          && isOwner(schoolId)
+          && isValidRencanaTindakLanjut(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'judul', 'butirId', 'prioritas', 'penanggungJawab',
+              'tenggat', 'status', 'catatan', 'updatedAt'
+            ])
+          )
+          && parentSchoolExists(schoolId);
+        allow delete: if isValidId(schoolId) && isValidId(rtlId) && isOwner(schoolId) && existing().ownerId == request.auth.uid;
+      }
+
+      match /jadwalVisitasi/{agendaId} {
+        allow get: if isValidId(schoolId) && isValidId(agendaId) && isOwner(schoolId) && existing().ownerId == request.auth.uid;
+        allow list: if isValidId(schoolId) && isOwner(schoolId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(schoolId) && isValidId(agendaId)
+          && isOwner(schoolId)
+          && isValidJadwalVisitasi(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentSchoolExists(schoolId);
+        allow update: if isValidId(schoolId) && isValidId(agendaId)
+          && isOwner(schoolId)
+          && isValidJadwalVisitasi(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['siap', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'hari', 'waktu', 'kegiatan', 'metode',
+              'narasumber', 'lokasi', 'siap', 'updatedAt'
+            ])
+          )
+          && parentSchoolExists(schoolId);
+        allow delete: if isValidId(schoolId) && isValidId(agendaId) && isOwner(schoolId) && existing().ownerId == request.auth.uid;
+      }
+    }
+  }
+}

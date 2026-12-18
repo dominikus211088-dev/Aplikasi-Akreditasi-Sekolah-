@@ -1,0 +1,6 @@
+{
+  "name": "SIAP-SD · Administrasi Akreditasi Sekolah Dasar",
+  "description": "Aplikasi administrasi, evaluasi diri, bank bukti, dan simulasi skor akreditasi Sekolah Dasar sesuai Kepmendikbudristek No. 246/O/2024 (BAN-PDM).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
